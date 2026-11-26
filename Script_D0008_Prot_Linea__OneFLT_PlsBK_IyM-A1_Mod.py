@@ -44,7 +44,7 @@ try:
       
       
       vars.Dist_prot( casefx, app )
-      vars.goose_summary( vars.goose_dict )
+      vars.goose_summary()
             
 
 

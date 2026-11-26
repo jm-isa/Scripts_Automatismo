@@ -95,6 +95,7 @@ class RTDSModel:
       "g__PROT_CB_MA010_B_Trip": "Subsystem #1|GTNET|GTNET1|g__PROT_CB_MA010_B_Trip",
       "g__PROT_CB_MA010_C_Trip": "Subsystem #1|GTNET|GTNET1|g__PROT_CB_MA010_C_Trip",
       "g__Pickup_Z1": "Subsystem #1|GTNET|GTNET1|g__Pickup_Z1",
+      "g__Pickup_Z2": "Subsystem #1|GTNET|GTNET1|g__Pickup_Z2",
       "CB_LA110_A_Opn_ST": "Subsystem #1|CTLs|Vars|CB_LA110_A_Opn_ST",
       "CB_LA110_B_Opn_ST": "Subsystem #1|CTLs|Vars|CB_LA110_B_Opn_ST",
       "CB_LA110_C_Opn_ST": "Subsystem #1|CTLs|Vars|CB_LA110_C_Opn_ST",
@@ -479,12 +480,12 @@ class RTDSModel:
 
 
 
-def goose_summary( self, goose_dict ):
-    exc_cases= list( next( iter( goose_dict.values() ) )[ "cases" ].keys() )
+  def goose_summary( self ):
+    exc_cases= list( next( iter( self.goose_dict.values() ) )[ "cases" ].keys() )
     goose_summary_df= pd.DataFrame( 
       { g_signal: 
         [ case[ 'diff_Flt_tripTime' ] for i, case in signal_dt[ 'cases' ].items() ] 
-        for g_signal, signal_dt in goose_dict.items() 
+        for g_signal, signal_dt in self.goose_dict.items() 
       }, index= exc_cases )
     
     print( f"\n -------- Goose_summary_df: \n { goose_summary_df }" )
