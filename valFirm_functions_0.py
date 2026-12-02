@@ -33,7 +33,16 @@ class RTDSModel:
       "LN1": casefx.get_object_by_name( "Ron_LN1", SLIDER ),
       "LN2": casefx.get_object_by_name( "Ron_LN2", SLIDER ),
       "LN3": casefx.get_object_by_name( "Ron_LN3", SLIDER ),
-      "LN4": casefx.get_object_by_name( "Ron_LN4", SLIDER )
+      "LN4": casefx.get_object_by_name( "Ron_LN4", SLIDER ),
+      "LN5": casefx.get_object_by_name( "Ron_LN5", SLIDER ),
+      "LN6": casefx.get_object_by_name( "Ron_LN6", SLIDER ),
+      "CloseIn_A1": casefx.get_object_by_name( "Ron_CloseIn_A1", SLIDER ),
+      "STUB": casefx.get_object_by_name( "Ron_STUB", SLIDER )
+    }
+    
+    self.GenAngle= {
+      "Vang_Gen1": casefx.get_object_by_name( "Vang_G1", SLIDER ),
+      "Vang_Gen2": casefx.get_object_by_name( "Vang_G2", SLIDER )
     }
 
     self.flt10= {
@@ -49,7 +58,9 @@ class RTDSModel:
       "LN3": 3,
       "LN4": 4,
       "LN5": 5,
-      "LN6": 6      
+      "LN6": 6,
+      "CloseIn": 7,
+      "STUB": 8      
     } 
 
     self.flt_tp= {
@@ -83,6 +94,12 @@ class RTDSModel:
       "Cls_DS_LA127_bt": casefx.get_object_by_name( "Cls_DS_LA127", BUTTON ),
       "Cls_DS_LB117_bt": casefx.get_object_by_name( "Cls_DS_LB117", BUTTON ),
       "Cls_DS_LB127_bt": casefx.get_object_by_name( "Cls_DS_LB127", BUTTON )
+    }
+
+    self.PT_A11_sw= {
+      "PT_A11_OnOff_A": casefx.get_object_by_name( "PT_A11_OnOff_A", SWITCH ),
+      "PT_A11_OnOff_B": casefx.get_object_by_name( "PT_A11_OnOff_B", SWITCH ),
+      "PT_A11_OnOff_C": casefx.get_object_by_name( "PT_A11_OnOff_C", SWITCH )
     }
     
     self.goose_signals= {
@@ -153,6 +170,7 @@ class RTDSModel:
     for res in self.resistance.values(): res.value= 1
     for sw in self.flt_tp.values(): sw.position= 0
     for flt10 in self.flt10.values(): flt10.value= 0
+    for pt_sw in self.PT_A11_sw.values(): pt_sw.position= 1
 
     for cb in self.Cls_CBs:
       self.push_button( self.Cls_CBs[ cb ] )
@@ -165,7 +183,7 @@ class RTDSModel:
 
   def fault_res( self, r_falla, pto_falla ):  
     self.resistance[ pto_falla ].value= float( r_falla )      
-    print( f"RFalla= { r_falla }" )
+    print( f"\n+++ RFalla= { r_falla }" )
       
 
   def fault_dist( self, dist, caso, pto_falla ):
@@ -179,18 +197,17 @@ class RTDSModel:
     else:
       self.line_length[ pto_falla ].value= int( dist )
     
-    print( f"Fault Distance= { dist }" )
+    print( f"\n+++ Fault Distance= { dist }" )
 
 
   def fault_dur( self, tf ):    
     self.flt_duration_sld.value= float( tf )    
-    print( f"Fault Duration= { tf }" )
+    print( f"\n+++ Fault Duration= { tf }" )
 
 
   def fault_location( self, pto_falla ):
     self.flt_location.position= self.flt_loc[ pto_falla ]
-    print( f"Fault Location= { pto_falla } -- { self.flt_loc[ pto_falla ] }" )
-    print( f"+++ Fault Location Val= { self.flt_location.value }" )
+    print( f"\n+++ Fault Location= { pto_falla } -- { self.flt_loc[ pto_falla ] }" )
 
 
   def fault_type( self, tp, value= 1 ):
@@ -210,7 +227,7 @@ class RTDSModel:
     elif tp == "ABCG":
       self.flt_tp[ "AG" ].position, self.flt_tp[ "BG" ].position, self.flt_tp[ "CG" ].position= value, value, value
 
-    print( f"Fault Type= { tp }" )
+    print( f"\n+++ Fault Type= { tp }" )
 
 
   def evol_flt( self, FLT10_1, FLT10_2 ):
@@ -235,7 +252,7 @@ class RTDSModel:
   def get_fltln_data( self, caso, flt_loc ):
       
     e_fltln= [ f for f in self.fltln_dict if f[-1] == str( flt_loc ) ][0]                           # 'flt_loc' defines the fault location in the actual case, so just the 'fltln_dict' field is computed
-    print( f" E_FLTLN= { e_fltln }" )
+    print( f"\n+++ E_FLTLN= { e_fltln }" )
     
     data= self.fltln_dict[ e_fltln ][ "object" ].get_data()
     time= self.fltln_dict[ e_fltln ][ "object" ].get_time_data()
@@ -382,6 +399,9 @@ class RTDSModel:
     json.dump( goose_dict_c, open( "goose_dict.json", "w" ) )                 # Export
     # im_goose_dict_json= json.load( open( "goose_dict.json" ) )                # Import
 
+
+  def set_Vang_G( self, gen, value ):
+    self.GenAngle[ gen ].value= value
      
 
   def Dist_prot( self, casefx, app ):
@@ -492,7 +512,151 @@ class RTDSModel:
     self.export_to_excel_goose_results( goose_summary_df, exc_cases )
 
 
+  def LOP_STUB( self, casefx, app ):
+
+  # Read the Excel file that contains the test cases
+    prot_fcn= "LOP-STUB"
+    usecols="E:K"
+    nrows= 40 
+    df_dir= r"C:\Archivos_JM\Validacion_Firmware_Relays\Def_Pruebas_Prot_Dist__D008.xlsx"
+
+    df= pd.read_excel( df_dir, sheet_name= prot_fcn, index_col= "Caso", usecols= usecols, nrows= nrows )
+    print( df.head )
+    self.checkpoint_sim()
+    casefx.compile()
+    casefx.run()
+    inv_Pflow= 0
+    time.sleep( 1 )
+
+    
+    for caso in df.index:                           # list( range( 1, 5 ) ):      df.index
+
+      if df.Enable[ caso ] == 0:
+        print( f"----- Case { caso } Ommitted -----      \n")
+        continue
+
+      print( f"""
+      df.index: { df.index }
+      &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
+      
+      Executing Case= { caso }
+      
+      &&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
+      \n""" )     
+
+      # Power flow reversal for cases 22 to 28
+      if caso >= 22 and caso <= 28:
+        
+        if inv_Pflow == 0:
+          casefx.stop()
+          self.checkpoint_sim()
+          time.sleep( 1 )
+          
+          self.set_Vang_G( "Vang_Gen2", 6.301067 )
+
+          casefx.compile()
+          casefx.run()
+          time.sleep( 1 )
+          inv_Pflow= 1
+
+      elif caso >= 29 and inv_Pflow == 1:
+        casefx.stop()
+        self.checkpoint_sim()
+        time.sleep( 1 )
+        
+        self.set_Vang_G( "Vang_Gen2", -6.301067 )
+
+        casefx.compile()
+        casefx.run()
+        time.sleep( 1 )
+        inv_Pflow= 0
+
+      elif caso >= 36 and caso <= 39:
+        casefx.stop()
+        self.checkpoint_sim()
+        time.sleep( 1 )
+        
+        if caso == 36 or caso == 38: self.fault_type( "AG" )
+        if caso == 37 or caso == 39: self.fault_type( "AB" )
+        self.fault_location( "STUB" )
+        self.fault_res( 2, "STUB" )
+        self.fault_dur( 0.2 )
+        time.sleep( 1 )
+
+        casefx.compile()
+        casefx.run()
+        time.sleep( 3 )
+
+
+
+      casefx.update_plots()
+      print( "\n+++ Updating plots" )
+      
+      time.sleep( 1 )
+      
+      ds_A= df.DS_BusA[ caso ]
+      ds_B= df.DS_BusB[ caso ]
+      pt_A_BusA= int( df.PT_A_BusA[ caso ] )
+      pt_B_BusB= int( df.PT_B_BusA[ caso ] )
+      pt_C_BusC= int( df.PT_C_BusA[ caso ] )
+      
+      if ds_A: self.push_button( self.Opn_DSs[ "Opn_DS_LA117_bt" ] )
+      if ds_B: self.push_button( self.Opn_DSs[ "Opn_DS_LB117_bt" ] )
+      print( f"\n+++ DSs Switched: ds_A= { ds_A }, ds_B= { ds_B }" )
+      
+      time.sleep( 5 )
+          
+      self.PT_A11_sw[ "PT_A11_OnOff_A" ].position= pt_A_BusA
+      self.PT_A11_sw[ "PT_A11_OnOff_B" ].position= pt_B_BusB
+      self.PT_A11_sw[ "PT_A11_OnOff_C" ].position= pt_C_BusC
+      print( f"\n+++ PTs Switched: pt_A_BusA= { pt_A_BusA }, pt_B_BusB= { pt_B_BusB }, pt_C_BusC= { pt_C_BusC }" )
+
+      # Transient PT signal and STUB
+      if ( caso >= 29 and caso <= 35 ) :
+        time.sleep( 0.01 )
+        self.PT_A11_sw[ "PT_A11_OnOff_A" ].position= 1
+        self.PT_A11_sw[ "PT_A11_OnOff_B" ].position= 1
+        self.PT_A11_sw[ "PT_A11_OnOff_C" ].position= 1
+        print( f"\n+++ PTs Switched 2: pt_A_BusA= { pt_A_BusA }, pt_B_BusB= { pt_B_BusB }, pt_C_BusC= { pt_C_BusC }" )
+
+      elif caso >= 36 and caso <= 39:
+        print( f"\n+++ Applying fault for case { caso }" )
+        self.push_button( self.flt_bt )
+        
+      time.sleep( 6 )
+      
+      print( f"----- Case { caso } executed successfully! ----    \n" )
+      app.print_message( f"----- Case { caso } executed successfully! ----    \n" )  
+      
+      time.sleep( 1 )      
+
+
+      # Checkpoint
+      for pt_sw in self.PT_A11_sw.values(): pt_sw.position= 1    
+      self.push_button( self.Cls_DSs[ "Cls_DS_LA117_bt" ] )
+      self.push_button( self.Cls_DSs[ "Cls_DS_LB117_bt" ] )
+      self.fault_type( "ABCG", value= 0 )
+      print( "\n+++ Next +++" )
+      
+      
+    casefx.stop()    
+    self.checkpoint_sim()
+
+
   
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

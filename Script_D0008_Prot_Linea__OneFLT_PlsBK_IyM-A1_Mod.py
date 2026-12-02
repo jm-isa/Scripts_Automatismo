@@ -43,8 +43,10 @@ try:
       casefx.compile()    
       
       
-      vars.Dist_prot( casefx, app )
-      vars.goose_summary()
+      # vars.Dist_prot( casefx, app )
+      # vars.goose_summary()
+
+      vars.LOP_STUB( casefx, app )
             
 
 
